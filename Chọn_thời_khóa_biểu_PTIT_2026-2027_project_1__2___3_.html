@@ -71,21 +71,50 @@
       }
       .wrap {
         display: grid;
-        grid-template-columns: minmax(310px, 420px) 1fr;
+        grid-template-columns: 420px 1fr;
         gap: 18px;
         margin-top: 14px;
         align-items: start;
+        transition:
+          grid-template-columns 0.6s ease,
+          column-gap 0.45s ease;
       }
-      @media (max-width: 900px) {
-        .wrap {
-          grid-template-columns: 1fr;
-        }
+      .wrap > .card:first-child {
+        width: 420px;
+        opacity: 1;
+        /* lúc HIỆN: mờ vào 0.1s (bằng lúc ẩn) nhưng chờ 0.5s cho thời khóa biểu trượt xong */
+        transition: opacity 0.1s ease 0.4s;
       }
       .wrap.full {
-        grid-template-columns: 1fr;
+        grid-template-columns: 0px 1fr;
+        column-gap: 0;
       }
       .wrap.full > .card:first-child {
+        opacity: 0;
+        pointer-events: none;
+        /* lúc ẨN: mờ ngay lập tức, không chờ */
+        transition: opacity 0.1s ease 0s;
+      }
+      .wrap.full.done {
+        grid-template-columns: 1fr;
+      }
+      .wrap.full.done > .card:first-child {
         display: none;
+      }
+      @media (max-width: 900px) {
+        .wrap,
+        .wrap.full {
+          grid-template-columns: 1fr;
+          column-gap: 18px;
+        }
+        .wrap > .card:first-child {
+          width: auto;
+        }
+      }
+      input[type="checkbox"]:focus,
+      input[type="checkbox"]:focus-visible {
+        outline: none;
+        box-shadow: none;
       }
       .wv {
         position: fixed;
@@ -172,26 +201,23 @@
       }
       .rb:hover {
         border-color: var(--hd);
-        transform: scale(1.08);
+        transform: scale(1.03);
       }
       .rb:active {
-        transform: scale(0.95);
+        transform: scale(0.98);
       }
       .rb.pop {
-        animation: pop 0.38s ease;
+        animation: pop 0.3s ease-out;
       }
       @keyframes pop {
         0% {
-          transform: scale(1.08);
+          transform: scale(1.03);
         }
-        35% {
-          transform: scale(0.9);
-        }
-        70% {
-          transform: scale(1.13);
+        40% {
+          transform: scale(0.97);
         }
         100% {
-          transform: scale(1.08);
+          transform: scale(1.03);
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -501,6 +527,38 @@
       label {
         font-size: 14px;
       }
+      .dayfs {
+        margin-top: 8px;
+      }
+      .dayfs-t {
+        font-size: 14px;
+        margin-bottom: 4px;
+      }
+      .dayfs-l {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 0 4px;
+      }
+      .dayf {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      .dayf input {
+        width: auto;
+        margin: 0;
+        flex: none;
+      }
+      @media (max-width: 420px) {
+        .dayf {
+          font-size: 12.5px;
+          gap: 3px;
+        }
+      }
       details {
         margin-top: 10px;
       }
@@ -657,22 +715,35 @@
         background: var(--hero-bg);
         border-bottom: 1px solid var(--ln);
       }
-      .hero::after {
-        content: "";
+      .hero-art {
         position: absolute;
         top: 0;
         right: 0;
         bottom: 0;
         width: 42%;
-        background: linear-gradient(
-          105deg,
-          transparent 0 8%,
-          var(--s2) 8% 17%,
-          transparent 17% 20%,
-          var(--s1) 20% 32%,
-          var(--s2) 32% 36%,
-          var(--s1) 36% 100%
-        );
+        pointer-events: none;
+      }
+      .hero-art i {
+        position: absolute;
+        top: -2px;
+        bottom: -2px;
+        transform: skewX(-15deg);
+        backface-visibility: hidden;
+      }
+      .hero-art i:nth-child(1) {
+        left: 8%;
+        width: 9%;
+        background: var(--s2);
+      }
+      .hero-art i:nth-child(2) {
+        left: 20%;
+        width: 200%;
+        background: var(--s1);
+      }
+      .hero-art i:nth-child(3) {
+        left: 32%;
+        width: 4%;
+        background: var(--s2);
       }
       .hero-in {
         position: relative;
@@ -712,7 +783,7 @@
         .nav a:not(.keep) {
           display: none;
         }
-        .hero::after {
+        .hero-art {
           width: 22%;
         }
         .brand .b2 {
@@ -822,6 +893,7 @@
     </div>
 
     <section class="hero">
+      <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="hero-in">
         <div class="crumb">PTIT HCM / HỌC KỲ 2 · 2026-2027</div>
         <h1>Chọn thời khóa biểu</h1>
@@ -846,14 +918,29 @@
           list="lops"
           autocomplete="off"
         /><datalist id="lops"></datalist>
-        <label
-          ><input
-            type="checkbox"
-            id="nosat"
-            checked
-            style="margin-right: 6px"
-          />Bỏ nhóm có lịch thứ Bảy</label
-        >
+        <div class="dayfs">
+          <div class="dayfs-t">Bỏ nhóm có lịch vào:</div>
+          <div class="dayfs-l" id="nodays">
+            <label class="dayf"
+              ><input type="checkbox" class="nod" value="2" />Thứ 2</label
+            >
+            <label class="dayf"
+              ><input type="checkbox" class="nod" value="3" />Thứ 3</label
+            >
+            <label class="dayf"
+              ><input type="checkbox" class="nod" value="4" />Thứ 4</label
+            >
+            <label class="dayf"
+              ><input type="checkbox" class="nod" value="5" />Thứ 5</label
+            >
+            <label class="dayf"
+              ><input type="checkbox" class="nod" value="6" />Thứ 6</label
+            >
+            <label class="dayf"
+              ><input type="checkbox" class="nod" value="7" />Thứ 7</label
+            >
+          </div>
+        </div>
         <input
           type="text"
           id="q"
@@ -872,7 +959,7 @@
             <thead>
               <tr>
                 <th>
-                  Tuần<br /><span style="font-weight: 500; font-size: 10px"
+                  Tuần<br /><span style="font-weight: 700; font-size: 9px"
                     >Từ thứ hai đến thứ bảy
                   </span>
                 </th>
@@ -8712,7 +8799,13 @@
         }
         return out;
       }
-      const sat = (g) => g.lich.some((l) => l.thu === "7");
+      const badDays = () =>
+        new Set(
+          [...document.querySelectorAll("#nodays .nod:checked")].map(
+            (c) => c.value,
+          ),
+        );
+      const hasBadDay = (g, bd) => bd.size && g.lich.some((l) => bd.has(l.thu));
       const slots = (g) => {
         const s = new Set();
         g.lich.forEach((l) =>
@@ -8756,15 +8849,16 @@
         const lopRaw = $("lop").value.trim(),
           lop = norm(lopRaw),
           q = norm($("q").value.trim());
+        const bd = badDays();
         const base = ALL.filter(
           (g) =>
             g.lich.length &&
-            (!$("nosat").checked || !sat(g)) &&
+            !hasBadDay(g, bd) &&
             (!q || norm(g.ma + " " + g.ten + " " + g.gv.join(" ")).includes(q)),
         );
         if (!lop && !q) {
           $("groups").innerHTML =
-            '<p class="mu">Nhập lớp của bạn để xem danh sách môn mở đăng ký cho lớp đó và các môn khác của cùng ngành, cùng khóa.</p>';
+            '<p class="mu">Nhập lớp của bạn để xem danh sách môn mở đăng ký cho lớp đó hoặc có thể tìm kiếm theo tên môn học.</p>';
           $("stat").textContent = "";
           return;
         }
@@ -9032,6 +9126,7 @@
       };
       const cfClose = () => ($("cfOv").hidden = true);
       $("clr").onclick = () => {
+        if (!chosen.size) return;
         $("cfOv").hidden = false;
       };
       $("cfNo").onclick = cfClose;
@@ -9050,9 +9145,20 @@
             renderList();
           }),
       );
-      $("nosat").onchange = renderList;
+      $("nodays").onchange = renderList;
+      let tgTimer;
       $("tg").onclick = () => {
-        const f = document.querySelector(".wrap").classList.toggle("full");
+        const w = document.querySelector(".wrap");
+        clearTimeout(tgTimer);
+        const f = !w.classList.contains("full");
+        if (f) {
+          w.classList.add("full");
+          tgTimer = setTimeout(() => w.classList.add("done"), 480);
+        } else {
+          w.classList.remove("done");
+          void w.offsetWidth;
+          w.classList.remove("full");
+        }
         $("tg").textContent = f ? "Hiện nhóm học phần" : "Ẩn nhóm học phần";
       };
       $("lops").innerHTML = [...new Set(ALL.flatMap((g) => g.lop))]
