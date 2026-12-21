@@ -230,6 +230,216 @@
           animation: none;
         }
       }
+      /* ===== Hiệu ứng chuyển trang kiểu trượt ngang (học kỳ ⇄ tuần) ===== */
+      html.pt-in,
+      html.pt-out {
+        overflow-x: hidden;
+      }
+      html.pt-in body > :not(.wv):not(#cfOv):not(script):not(style),
+      html.pt-out body > :not(.wv):not(#cfOv):not(script):not(style) {
+        will-change: transform;
+      }
+      /* Bấm "xem theo tuần": cả trang học kỳ chạy sang phải, trang tuần trượt vào từ trái lấp chỗ trống */
+      html.pt-in body > :not(.wv):not(#cfOv):not(script):not(style) {
+        animation: ptPageToRight 0.75s cubic-bezier(0.77, 0, 0.18, 1) both;
+      }
+      html.pt-in .wv {
+        animation: ptWeekFromLeft 0.75s cubic-bezier(0.77, 0, 0.18, 1) both;
+        box-shadow: 0 0 48px rgba(60, 10, 14, 0.22);
+      }
+      /* Bấm "xem theo học kỳ": trang tuần chạy sang trái, trang học kỳ trượt vào từ phải lấp chỗ trống */
+      html.pt-out body > :not(.wv):not(#cfOv):not(script):not(style) {
+        animation: ptPageFromRight 0.75s cubic-bezier(0.77, 0, 0.18, 1) both;
+      }
+      html.pt-out .wv {
+        animation: ptWeekToLeft 0.75s cubic-bezier(0.77, 0, 0.18, 1) both;
+        box-shadow: 0 0 48px rgba(60, 10, 14, 0.22);
+      }
+      @keyframes ptPageToRight {
+        from {
+          transform: translateX(0);
+        }
+        to {
+          transform: translateX(100%);
+        }
+      }
+      @keyframes ptWeekFromLeft {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(0);
+        }
+      }
+      @keyframes ptPageFromRight {
+        from {
+          transform: translateX(100%);
+        }
+        to {
+          transform: translateX(0);
+        }
+      }
+      @keyframes ptWeekToLeft {
+        from {
+          transform: translateX(0);
+        }
+        to {
+          transform: translateX(-100%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html.pt-in body > *,
+        html.pt-out body > *,
+        html.pt-in .wv,
+        html.pt-out .wv {
+          animation: none !important;
+        }
+      }
+      /* ===== Đăng nhập Google bắt buộc + tài khoản ===== */
+      #authGate {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        /* trang phía sau vẫn thấy nhưng bị làm mờ + tối đi */
+        background: rgba(30, 10, 14, 0.5);
+        -webkit-backdrop-filter: blur(9px) saturate(1.1);
+        backdrop-filter: blur(9px) saturate(1.1);
+        overflow: auto;
+      }
+      #authGate[hidden] {
+        display: none;
+      }
+      #authCard {
+        width: 100%;
+        max-width: 420px;
+        background: var(--card);
+        color: var(--tx);
+        border-radius: 20px;
+        padding: 32px 28px 26px;
+        text-align: center;
+        box-shadow:
+          0 24px 70px rgba(20, 4, 8, 0.5),
+          0 0 0 1px rgba(255, 255, 255, 0.35);
+        animation: authIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      @keyframes authIn {
+        from {
+          opacity: 0;
+          transform: translateY(18px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      #authCard .crumb {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--mu);
+      }
+      #authCard h1 {
+        font-size: 28px;
+        margin: 6px 0 10px;
+      }
+      #authCard p {
+        margin: 0 0 20px;
+        color: var(--mu);
+        font-size: 14px;
+      }
+      #authBtn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        width: 100%;
+        padding: 13px 16px;
+        border: 1px solid var(--ln);
+        border-radius: 12px;
+        background: #fff;
+        color: #2a1a1a;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          box-shadow 0.2s,
+          transform 0.2s;
+      }
+      #authBtn:hover {
+        box-shadow: 0 6px 20px rgba(60, 8, 12, 0.18);
+        transform: translateY(-1px);
+      }
+      #authBtn[hidden] {
+        display: none;
+      }
+      #authBtn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+        transform: none;
+      }
+      #authBtn svg {
+        width: 22px;
+        height: 22px;
+        flex: none;
+      }
+      #authMsg {
+        min-height: 20px;
+        margin-top: 14px;
+        font-size: 13px;
+        color: var(--mu);
+      }
+      #authMsg.err {
+        color: #b3202a;
+        font-weight: 600;
+      }
+      #authNote {
+        margin-top: 12px;
+        font-size: 12px;
+        color: var(--mu);
+      }
+      .acct {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+      }
+      .acct[hidden] {
+        display: none;
+      }
+      .acct .em {
+        max-width: 260px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        opacity: 0.95;
+      }
+      .acct .sv {
+        opacity: 0.85;
+        white-space: nowrap;
+      }
+      .acct button {
+        background: rgba(255, 255, 255, 0.18);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        border-radius: 8px;
+        padding: 3px 12px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .acct button:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+      @media (max-width: 560px) {
+        .acct .em {
+          display: none;
+        }
+      }
       #wv button:disabled {
         opacity: 0.4;
         cursor: default;
@@ -888,8 +1098,35 @@
     </style>
   </head>
   <body>
+    <div id="authGate">
+      <div id="authCard">
+        <div class="crumb">PTIT HCM / HỌC KỲ 2 · 2026-2027</div>
+        <h1>Chọn thời khóa biểu</h1>
+        <p id="authSub">Đang kiểm tra đăng nhập…</p>
+        <button id="authBtn" type="button" hidden>
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          Đăng nhập bằng Google
+        </button>
+        <div id="authMsg" role="status"></div>
+        <div id="authNote">
+          Chỉ dùng email sinh viên <b>@student.ptithcm.edu.vn</b>. Lựa chọn của
+          bạn được lưu theo tài khoản, đăng nhập lại ở máy nào cũng còn.
+        </div>
+      </div>
+    </div>
     <div class="tb">
-      <div class="tb-in"></div>
+      <div class="tb-in">
+        <div class="acct" id="acct" hidden>
+          <span class="em" id="acctEm"></span>
+          <span class="sv" id="acctSv"></span>
+          <button id="acctOut" type="button">Đăng xuất</button>
+        </div>
+      </div>
     </div>
 
     <section class="hero">
@@ -8828,7 +9065,7 @@
       function card(g) {
         const c = conflictOf(g),
           on = chosen.get(g.ma) === g.id;
-        return `<div class="g ${on ? "on" : ""} ${c && !on ? "cf" : ""}" data-id="${g.id}"><b>Nhóm ${g.nhom}</b> · ${g.gv.length ? g.gv.join("; ") : "<i>Chưa phân công GV</i>"}<small>${g.lop.join(", ")} · Phòng ${g.phong || "?"}</small><small>${g.raw.replace(/\[|\]/g, "")}</small>${c && !on ? `<span class="warn">Trùng tiết với ${c.ten} · không thể chọn</span>` : ""}<small>★ Review giảng viên: chưa có đánh giá</small></div>`;
+        return `<div class="g ${on ? "on" : ""} ${c && !on ? "cf" : ""}" data-id="${g.id}"><b>Nhóm ${g.nhom}</b> · ${g.gv.length ? g.gv.join("; ") : "<i>Chưa phân công GV</i>"}<small>${g.lop.join(", ")} · Phòng ${g.phong || "?"}</small><small>${g.raw.replace(/\[|\]/g, "")}</small>${c && !on ? `<span class="warn">Trùng tiết với ${c.ten} · không thể chọn</span>` : ""}</div>`;
       }
       function block(arr) {
         const m = new Map();
@@ -9064,15 +9301,47 @@
         $("wvn").disabled = wvI + WVN >= N;
         $("wvb").innerHTML = W.slice(wvI, end).map(wvWeek).join("");
       }
+      let ptTimer = 0;
+      const ptDur = 750;
+      const ptReduce = () =>
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const ptPlay = (cls) => {
+        const h = document.documentElement;
+        h.classList.remove("pt-in", "pt-out");
+        void h.offsetWidth;
+        h.classList.add(cls);
+      };
+      const ptStop = () => {
+        clearTimeout(ptTimer);
+        document.documentElement.classList.remove("pt-in", "pt-out");
+      };
       const wvClose = () => {
-        $("wv").hidden = true;
-        document.body.style.overflow = "";
+        const w = $("wv");
+        if (w.hidden || document.documentElement.classList.contains("pt-out"))
+          return;
+        if (ptReduce()) {
+          w.hidden = true;
+          document.body.style.overflow = "";
+          return;
+        }
+        ptStop();
+        ptPlay("pt-out");
+        ptTimer = setTimeout(() => {
+          w.hidden = true;
+          document.body.style.overflow = "";
+          ptStop();
+        }, ptDur);
       };
       $("wvo").onclick = () => {
+        ptStop();
         wvI = 0;
         $("wv").hidden = false;
         document.body.style.overflow = "hidden";
         renderWv();
+        if (!ptReduce()) {
+          ptPlay("pt-in");
+          ptTimer = setTimeout(ptStop, ptDur);
+        }
       };
       $("wvx").onclick = wvClose;
       $("wvp").onclick = () => {
@@ -9101,6 +9370,7 @@
       function all() {
         renderList();
         renderCal();
+        if (window.__tkbSave) window.__tkbSave();
       }
       $("groups").onclick = (e) => {
         if (e.target.id === "oth") {
@@ -9167,6 +9437,54 @@
         .join("");
       $("meta").textContent =
         `${ALL.length} nhóm · ${new Set(RAW.map((r) => r.giangVien).filter(Boolean)).size} giảng viên · dữ liệu quét 18/12/2026`;
+      // ===== Cầu nối lưu/khôi phục trạng thái (không đổi logic chọn môn) =====
+      const gKey = (g) =>
+        [g.ma, g.nhom, g.raw, g.phong, g.lop.join()].join("§");
+      window.__tkbGet = () => ({
+        v: 1,
+        chosen: [...chosen.values()].map((i) => gKey(byId.get(i))),
+        col: [...col.keys()],
+        lop: $("lop").value,
+        q: $("q").value,
+        nod: [...document.querySelectorAll("#nodays .nod:checked")].map(
+          (c) => c.value,
+        ),
+        wide: document.querySelector(".wrap").classList.contains("full"),
+      });
+      window.__tkbSet = (st) => {
+        if (!st || typeof st !== "object") return;
+        const byKey = new Map(ALL.map((g) => [gKey(g), g]));
+        col.clear();
+        (st.col || []).forEach((ma) => give(ma));
+        chosen.clear();
+        for (const k of st.chosen || []) {
+          let g = byKey.get(k);
+          if (!g) {
+            // dữ liệu lịch đã cập nhật: thử khớp theo mã môn + nhóm + lớp
+            const [ma, nhom, , , lop] = String(k).split("§");
+            const c = ALL.filter(
+              (x) => x.ma === ma && x.nhom === nhom && x.lop.join() === lop,
+            );
+            if (c.length === 1) g = c[0];
+          }
+          if (g) {
+            give(g.ma);
+            chosen.set(g.ma, g.id);
+          }
+        }
+        $("lop").value = st.lop || "";
+        $("q").value = st.q || "";
+        const nod = new Set(st.nod || []);
+        document
+          .querySelectorAll("#nodays .nod")
+          .forEach((c) => (c.checked = nod.has(c.value)));
+        showOth = false;
+        const w = document.querySelector(".wrap");
+        w.classList.toggle("full", !!st.wide);
+        w.classList.toggle("done", !!st.wide);
+        $("tg").textContent = st.wide ? "Hiện nhóm học phần" : "Ẩn nhóm học phần";
+        all();
+      };
       all();
     </script>
     <!--CHANGELOG-START-->
@@ -9279,5 +9597,218 @@
       })();
     </script>
     <!--CHANGELOG-END-->
+      <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+      import {
+        getAuth,
+        GoogleAuthProvider,
+        signInWithPopup,
+        signInWithRedirect,
+        getRedirectResult,
+        onAuthStateChanged,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+      import {
+        getFirestore,
+        doc,
+        getDoc,
+        setDoc,
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyCA3vAoPQQcn_-0eBMFD4SIlLc7v_wYi0A",
+        authDomain: "tkb-ptithcm-2026-2027.firebaseapp.com",
+        projectId: "tkb-ptithcm-2026-2027",
+        storageBucket: "tkb-ptithcm-2026-2027.firebasestorage.app",
+        messagingSenderId: "753380687907",
+        appId: "1:753380687907:web:1f2d6a1a96d97aa47d3196",
+      };
+      const DOMAIN = "student.ptithcm.edu.vn";
+      const gate = document.getElementById("authGate");
+      const sub = document.getElementById("authSub");
+      const btn = document.getElementById("authBtn");
+      const msg = document.getElementById("authMsg");
+      const acct = document.getElementById("acct");
+      const sv = document.getElementById("acctSv");
+
+      const showGate = (text, err) => {
+        gate.hidden = false;
+        document.body.style.overflow = "hidden";
+        sub.textContent = text;
+        btn.hidden = false;
+        btn.disabled = false;
+        msg.textContent = err || "";
+        msg.className = err ? "err" : "";
+      };
+      const hideGate = () => {
+        gate.hidden = true;
+        document.body.style.overflow = "";
+      };
+      const okMail = (u) =>
+        !!u &&
+        u.emailVerified &&
+        typeof u.email === "string" &&
+        u.email.toLowerCase().endsWith("@" + DOMAIN);
+
+      // Nếu Firebase không tải được (mất mạng / bị chặn) thì báo rõ, không để trắng trang
+      const failTimer = setTimeout(() => {
+        sub.textContent =
+          "Không kết nối được máy chủ đăng nhập. Hãy kiểm tra mạng rồi tải lại trang.";
+      }, 10000);
+
+      let app, auth, db;
+      try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+      } catch (e) {
+        sub.textContent = "Lỗi khởi tạo đăng nhập. Hãy tải lại trang.";
+        throw e;
+      }
+
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ hd: DOMAIN, prompt: "select_account" });
+
+      btn.onclick = async () => {
+        btn.disabled = true;
+        msg.className = "";
+        msg.textContent = "Đang mở cửa sổ đăng nhập Google…";
+        try {
+          await signInWithPopup(auth, provider);
+        } catch (e) {
+          if (
+            e.code === "auth/popup-blocked" ||
+            e.code === "auth/operation-not-supported-in-this-environment"
+          ) {
+            try {
+              await signInWithRedirect(auth, provider);
+              return;
+            } catch (e2) {
+              e = e2;
+            }
+          }
+          btn.disabled = false;
+          if (
+            e.code === "auth/popup-closed-by-user" ||
+            e.code === "auth/cancelled-popup-request"
+          ) {
+            msg.textContent = "";
+          } else if (e.code === "auth/unauthorized-domain") {
+            msg.className = "err";
+            msg.textContent = "Tên miền web chưa được cho phép đăng nhập.";
+          } else {
+            msg.className = "err";
+            msg.textContent = "Đăng nhập không thành công. Hãy thử lại.";
+          }
+        }
+      };
+      getRedirectResult(auth).catch(() => {});
+
+      document.getElementById("acctOut").onclick = async () => {
+        try {
+          await signOut(auth);
+        } catch (e) {}
+        location.reload();
+      };
+
+      // ===== Lưu / tải dữ liệu theo tài khoản =====
+      let uid = null,
+        loaded = false,
+        timer = 0,
+        lastJson = "";
+      const ref = () => doc(db, "userStates", uid);
+
+      async function save() {
+        if (!loaded || !uid || !window.__tkbGet) return;
+        const st = window.__tkbGet();
+        const json = JSON.stringify(st);
+        if (json === lastJson) return;
+        sv.textContent = "Đang lưu…";
+        try {
+          await setDoc(ref(), { ...st, updatedAt: Date.now() });
+          lastJson = json;
+          sv.textContent = "Đã lưu";
+        } catch (e) {
+          sv.textContent = "⚠ Chưa lưu được";
+        }
+      }
+      window.__tkbSave = () => {
+        if (!loaded) return;
+        sv.textContent = "Đang lưu…";
+        clearTimeout(timer);
+        timer = setTimeout(save, 700);
+      };
+      // lưu cả khi gõ ô lớp / tìm kiếm / tick ngày / ẩn khung nhóm
+      ["lop", "q"].forEach((i) =>
+        document.getElementById(i).addEventListener("input", window.__tkbSave),
+      );
+      document
+        .getElementById("nodays")
+        .addEventListener("change", window.__tkbSave);
+      document.getElementById("tg").addEventListener("click", window.__tkbSave);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          clearTimeout(timer);
+          save();
+        }
+      });
+      window.addEventListener("pagehide", () => {
+        clearTimeout(timer);
+        save();
+      });
+
+      async function enter(user) {
+        uid = user.uid;
+        document.getElementById("acctEm").textContent = user.email;
+        acct.hidden = false;
+        sv.textContent = "Đang tải dữ liệu…";
+        sub.textContent = "Đang tải dữ liệu của bạn…";
+        btn.hidden = true;
+        msg.textContent = "";
+        try {
+          const snap = await getDoc(ref());
+          if (snap.exists() && window.__tkbSet) {
+            const d = snap.data();
+            window.__tkbSet(d);
+            lastJson = JSON.stringify(window.__tkbGet());
+          }
+          loaded = true;
+          sv.textContent = "Đã đồng bộ";
+          hideGate();
+        } catch (e) {
+          // Không tải được thì KHÔNG bật lưu, tránh ghi đè dữ liệu cũ bằng trạng thái trống
+          sv.textContent = "⚠ Không tải được dữ liệu đã lưu";
+          hideGate();
+        }
+      }
+
+      onAuthStateChanged(auth, async (user) => {
+        clearTimeout(failTimer);
+        if (!user) {
+          loaded = false;
+          uid = null;
+          acct.hidden = true;
+          showGate("Đăng nhập để bắt đầu chọn thời khóa biểu.");
+          return;
+        }
+        if (!okMail(user)) {
+          loaded = false;
+          uid = null;
+          acct.hidden = true;
+          try {
+            await signOut(auth);
+          } catch (e) {}
+          showGate(
+            "Đăng nhập để bắt đầu chọn thời khóa biểu.",
+            "Chỉ chấp nhận email @" +
+              DOMAIN +
+              (user.email ? " (bạn vừa dùng " + user.email + ")" : "") +
+              ". Hãy chọn đúng tài khoản sinh viên.",
+          );
+          return;
+        }
+        await enter(user);
+      });
+    </script>
   </body>
 </html>
