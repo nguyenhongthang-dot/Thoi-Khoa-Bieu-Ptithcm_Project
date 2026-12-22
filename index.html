@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Chọn thời khóa biểu PTIT 2026-2027</title>
+    <link rel="icon" type="image/png" href="icon.jpg" />
     <meta
       name="claude:search"
       content="Công cụ chọn nhóm học phần cho sinh viên PTIT học kỳ 2 năm 2026-2027. Nhập lớp để xem các môn mở đăng ký của lớp và của cùng ngành, chọn nhóm, xem giảng viên, báo trùng tiết và ra thời khóa biểu cả học kỳ theo tuần. Giao diện tông đỏ."
@@ -980,11 +981,14 @@
       }
       .hero #meta {
         display: inline-block;
-        background: var(--s1);
+        background: #7a2228;
+        border-color: #7a2228;
         color: #fff;
         font-weight: 700;
         font-size: 14px;
-        padding: 6px 16px;
+        padding: 8px 16px;
+        white-space: normal;
+        text-align: left;
       }
       .hero #meta:empty {
         display: none;
@@ -1095,9 +1099,186 @@
       .ft a {
         color: #fff;
       }
+
+      /* ===== Giao diện điện thoại: không tràn ngang, chữ và nút gọn lại ===== */
+      @media (max-width: 640px) {
+        html {
+          overflow-x: hidden;
+          -webkit-text-size-adjust: 100%;
+          text-size-adjust: 100%;
+        }
+        body {
+          padding: 10px 12px;
+          font-size: 14.5px;
+          max-width: 100%;
+        }
+        .hero-in {
+          padding: 20px 14px 22px;
+        }
+        .hero-art {
+          width: 12%;
+        }
+        .hero h1 {
+          font-size: clamp(21px, 7vw, 30px);
+          padding-right: 7%;
+          margin: 4px 0 10px;
+        }
+        .crumb {
+          font-size: 11.5px;
+          letter-spacing: 0.05em;
+        }
+        .hero #meta {
+          font-size: 12.5px;
+          padding: 6px 12px;
+          max-width: 88%;
+        }
+        .bar {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .bar .rb {
+          flex: 1 1 140px;
+          white-space: normal;
+          text-align: center;
+          padding: 10px 12px;
+          font-size: 14px;
+          line-height: 1.3;
+        }
+        .card {
+          padding: 14px 12px;
+        }
+        .card h2 {
+          font-size: 15px;
+          margin-bottom: 12px;
+          padding-bottom: 8px;
+        }
+        .pill {
+          font-size: 12.5px;
+          padding: 5px 11px;
+        }
+        .tw {
+          -webkit-overflow-scrolling: touch;
+        }
+        table {
+          min-width: 720px;
+        }
+        th:first-child {
+          width: 78px;
+        }
+        th,
+        td {
+          font-size: 11.5px;
+          padding-left: 4px;
+          padding-right: 4px;
+        }
+        .wv {
+          padding-left: 10px;
+          padding-right: 10px;
+        }
+        .wvh {
+          flex-wrap: wrap;
+          gap: 8px;
+          padding-bottom: 10px;
+        }
+        .wvh h2 {
+          font-size: 17px;
+          flex: 1 1 100%;
+        }
+        .wvh #wvx {
+          flex: 1 1 100%;
+          white-space: normal;
+          padding: 10px 12px;
+          font-size: 14px;
+        }
+        .wg {
+          min-width: 680px;
+          overflow: visible;
+        }
+        /* cột Tuần / Tiết đứng yên khi vuốt ngang để xem các ngày */
+        .wg .wgh.mu,
+        .wg .wgt {
+          position: sticky;
+          left: 0;
+          z-index: 3;
+        }
+        .tw table th:first-child,
+        .tw table td.w {
+          position: sticky;
+          left: 0;
+          z-index: 2;
+        }
+        .tw table td.w {
+          background: var(--card);
+        }
+      }
+      @media (max-width: 400px) {
+        .dayfs-l {
+          flex-wrap: wrap;
+          justify-content: flex-start;
+          gap: 6px 14px;
+        }
+      }
+      @media (max-width: 380px) {
+        .hero h1 {
+          font-size: 21px;
+        }
+        .acct {
+          gap: 8px;
+        }
+        #authCard {
+          padding: 26px 18px 20px;
+        }
+        #authCard h1 {
+          font-size: 24px;
+        }
+      }
+      /* gradient cho tiêu đề "Chọn thời khóa biểu" */
+      .hero h1 {
+        width: fit-content;
+        max-width: 100%;
+        padding-top: 0.3em;
+        padding-bottom: 0.3em;
+        margin-top: calc(6px - 0.3em);
+        margin-bottom: calc(12px - 0.3em);
+        background: linear-gradient(90deg, #8c0d16 0%, #ee888f 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      @media (max-width: 640px) {
+        .hero h1 {
+          margin-top: calc(4px - 0.3em);
+          margin-bottom: calc(10px - 0.3em);
+        }
+      }
     </style>
   </head>
   <body>
+    <script>
+      /* Mở trong Messenger / Zalo / Facebook...: Google chặn đăng nhập ở đây,
+         nên tự chuyển sang trình duyệt ngoài (app sẽ hỏi "Bạn đang rời khỏi ứng dụng"). */
+      (function () {
+        var ua = navigator.userAgent || "";
+        var inApp =
+          /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Zalo|Instagram|Line\/|Snapchat|TikTok|MicroMessenger|Twitter|LinkedInApp/i.test(
+            ua,
+          );
+        if (!inApp) return;
+        window.__inApp = true;
+        try {
+          if (/Android/i.test(ua)) {
+            location.href =
+              "intent://" +
+              location.host +
+              location.pathname +
+              location.search +
+              "#Intent;scheme=https;package=com.android.chrome;end";
+          } else if (/iPhone|iPad|iPod/i.test(ua)) {
+            location.href = "x-safari-" + location.href;
+          }
+        } catch (e) {}
+      })();
+    </script>
     <div id="authGate">
       <div id="authCard">
         <div class="crumb">PTIT HCM / HỌC KỲ 2 · 2026-2027</div>
@@ -1105,10 +1286,22 @@
         <p id="authSub">Đang kiểm tra đăng nhập…</p>
         <button id="authBtn" type="button" hidden>
           <svg viewBox="0 0 48 48" aria-hidden="true">
-            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            <path
+              fill="#EA4335"
+              d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+            />
+            <path
+              fill="#4285F4"
+              d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+            />
+            <path
+              fill="#34A853"
+              d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+            />
           </svg>
           Đăng nhập bằng Google
         </button>
@@ -1134,7 +1327,7 @@
       <div class="hero-in">
         <div class="crumb">PTIT HCM / HỌC KỲ 2 · 2026-2027</div>
         <h1>Chọn thời khóa biểu</h1>
-        <div class="mu" id="meta"></div>
+        <button type="button" class="rb" id="meta"></button>
       </div>
     </section>
     <div class="bar">
@@ -1151,7 +1344,7 @@
         <input
           type="text"
           id="lop"
-          placeholder="Nhập lớp của bạn (vd: D25CQCN02-N)"
+          placeholder="Lọc theo lớp (nhập lớp của bạn)"
           list="lops"
           autocomplete="off"
         /><datalist id="lops"></datalist>
@@ -1181,7 +1374,7 @@
         <input
           type="text"
           id="q"
-          placeholder="Tìm môn / mã môn / giảng viên..."
+          placeholder=" Lọc theo môn học (tên môn/mã môn/giảng viên)"
           style="margin-top: 8px"
         />
         <div class="mu" id="stat"></div>
@@ -9435,8 +9628,6 @@
         .sort()
         .map((l) => `<option value="${l}">`)
         .join("");
-      $("meta").textContent =
-        `${ALL.length} nhóm · ${new Set(RAW.map((r) => r.giangVien).filter(Boolean)).size} giảng viên · dữ liệu quét 18/12/2026`;
       // ===== Cầu nối lưu/khôi phục trạng thái (không đổi logic chọn môn) =====
       const gKey = (g) =>
         [g.ma, g.nhom, g.raw, g.phong, g.lop.join()].join("§");
@@ -9482,7 +9673,9 @@
         const w = document.querySelector(".wrap");
         w.classList.toggle("full", !!st.wide);
         w.classList.toggle("done", !!st.wide);
-        $("tg").textContent = st.wide ? "Hiện nhóm học phần" : "Ẩn nhóm học phần";
+        $("tg").textContent = st.wide
+          ? "Hiện nhóm học phần"
+          : "Ẩn nhóm học phần";
         all();
       };
       all();
@@ -9597,14 +9790,45 @@
       })();
     </script>
     <!--CHANGELOG-END-->
-      <script type="module">
+    <script>
+      /* Nút "Xem cập nhật dữ liệu môn học ngày ..." ở đầu trang:
+         lấy ngày từ khối CHANGELOG và mở lại đúng bảng cập nhật đó khi bấm. */
+      (function () {
+        var btn = document.getElementById("meta");
+        if (!btn) return;
+        var src = "";
+        var all = document.getElementsByTagName("script");
+        for (var i = 0; i < all.length; i++) {
+          if (
+            all[i] !== document.currentScript &&
+            all[i].textContent.indexOf("tkb_cl_seen") > -1
+          ) {
+            src = all[i].textContent;
+            break;
+          }
+        }
+        if (!src) return;
+        var m = /date:\s*"([^"]+)"/.exec(src);
+        btn.textContent =
+          "Xem cập nhật dữ liệu môn học" + (m ? " ngày " + m[1] : "");
+        btn.onclick = function () {
+          if (document.getElementById("clOv")) return;
+          try {
+            localStorage.removeItem("tkb_cl_seen");
+          } catch (e) {}
+          var s = document.createElement("script");
+          s.textContent = src;
+          document.body.appendChild(s);
+          s.remove();
+        };
+      })();
+    </script>
+    <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
       import {
         getAuth,
         GoogleAuthProvider,
         signInWithPopup,
-        signInWithRedirect,
-        getRedirectResult,
         onAuthStateChanged,
         signOut,
       } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -9669,6 +9893,9 @@
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ hd: DOMAIN, prompt: "select_account" });
 
+      // Trình duyệt nhúng trong app (Messenger, Zalo...): trang đã tự mở Chrome/Safari ở script đầu trang
+      const inApp = !!window.__inApp;
+
       btn.onclick = async () => {
         btn.disabled = true;
         msg.className = "";
@@ -9676,33 +9903,31 @@
         try {
           await signInWithPopup(auth, provider);
         } catch (e) {
-          if (
-            e.code === "auth/popup-blocked" ||
-            e.code === "auth/operation-not-supported-in-this-environment"
-          ) {
-            try {
-              await signInWithRedirect(auth, provider);
-              return;
-            } catch (e2) {
-              e = e2;
-            }
-          }
           btn.disabled = false;
           if (
             e.code === "auth/popup-closed-by-user" ||
             e.code === "auth/cancelled-popup-request"
           ) {
             msg.textContent = "";
+          } else if (
+            e.code === "auth/popup-blocked" ||
+            e.code === "auth/operation-not-supported-in-this-environment"
+          ) {
+            msg.className = "err";
+            msg.textContent = inApp
+              ? "Ứng dụng này chặn đăng nhập Google. Hãy mở link bằng Chrome hoặc Safari."
+              : "Trình duyệt đang chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên cho trang này rồi thử lại, hoặc mở link bằng Chrome/Safari.";
           } else if (e.code === "auth/unauthorized-domain") {
             msg.className = "err";
             msg.textContent = "Tên miền web chưa được cho phép đăng nhập.";
           } else {
             msg.className = "err";
-            msg.textContent = "Đăng nhập không thành công. Hãy thử lại.";
+            msg.textContent = inApp
+              ? "Đăng nhập không thành công. Hãy mở link bằng Chrome hoặc Safari."
+              : "Đăng nhập không thành công. Hãy thử lại.";
           }
         }
       };
-      getRedirectResult(auth).catch(() => {});
 
       document.getElementById("acctOut").onclick = async () => {
         try {
