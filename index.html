@@ -194,6 +194,10 @@
         gap: 10px;
         margin-top: 12px;
       }
+      /* nằm sát bên phải nút Ẩn nhóm học phần */
+      #rvo {
+        margin-right: auto;
+      }
       .bar + .wrap {
         margin-top: 12px;
       }
@@ -1159,6 +1163,7 @@
         }
         .bar {
           flex-wrap: wrap;
+          align-items: stretch;
           gap: 8px;
         }
         .bar .rb {
@@ -1290,7 +1295,7 @@
         --bad: #f0a35c;
         --bads: #4a3014;
         --navy: #eeeeee;
-        --topbar: #1d1617;
+        --topbar: #000;
         --hero-bg: linear-gradient(
           100deg,
           #751a1d 0%,
@@ -1360,6 +1365,41 @@
       }
       html[data-theme="dark"] .hero #thm {
         background: #000;
+      }
+      #thm .ico,
+      #thm .core,
+      #thm .cut,
+      #thm .rays {
+        transform-origin: 16px 16px;
+        transition:
+          transform 0.5s cubic-bezier(0.3, 0, 0.15, 1.25),
+          opacity 0.3s;
+      }
+      /* mặt trăng: lõi phóng to, bị khoét một góc, tia thu lại */
+      html[data-theme="dark"] #thm .core {
+        transform: scale(1.65);
+      }
+      /* cx, cy của vết khoét tính theo lõi trước khi phóng to */
+      html[data-theme="dark"] #thm .cut {
+        transform: translate(-16px, 16px);
+      }
+      html[data-theme="dark"] #thm .rays {
+        transform: rotate(-45deg) scale(0.5);
+        opacity: 0;
+      }
+      /* bù phần bị khoét để trăng nằm giữa nút */
+      html[data-theme="dark"] #thm .ico {
+        transform: translate(1px, -1px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #thm svg * {
+          transition: none !important;
+        }
+      }
+      html.thm-vt::view-transition-old(root),
+      html.thm-vt::view-transition-new(root) {
+        animation: none;
+        mix-blend-mode: normal;
       }
       #thm svg {
         width: 20px;
@@ -1517,31 +1557,71 @@
         (() => {
           const r = document.documentElement;
           const b = document.getElementById("thm");
-          const svg = (d) =>
-            '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="' +
-            d +
-            '"/></svg>';
-          const sun = svg(
-            "M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4",
-          );
-          const moon = svg(
-            "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z",
-          );
+          b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
+            <mask id="thmCut" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+              <rect width="32" height="32" fill="#fff"/>
+              <circle class="cut" cx="36" cy="-4" r="5.6" fill="#000"/>
+            </mask>
+            <g class="ico">
+              <circle class="core" cx="16" cy="16" r="7" mask="url(#thmCut)"/>
+              <path class="rays" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+                d="M16 2.5v3M16 26.5v3M2.5 16h3M26.5 16h3M6.5 6.5l2.1 2.1M23.4 23.4l2.1 2.1M6.5 25.5l2.1-2.1M23.4 8.6l2.1-2.1"/>
+            </g>
+          </svg>`;
           const show = () => {
             const dark = r.dataset.theme === "dark";
-            b.innerHTML = dark ? moon : sun;
             b.title = dark
               ? "Chuyển sang giao diện sáng"
               : "Chuyển sang giao diện tối";
             b.setAttribute("aria-label", b.title);
           };
-          b.onclick = () => {
+          const flip = () => {
             const t = r.dataset.theme === "dark" ? "light" : "dark";
             r.dataset.theme = t;
             try {
               localStorage.setItem("tkb_theme", t);
             } catch (e) {}
             show();
+          };
+          // quét chéo: sang tối từ góc trên trái, sang sáng từ góc dưới phải
+          let busy = false;
+          b.onclick = () => {
+            if (busy) return;
+            if (
+              !document.startViewTransition ||
+              matchMedia("(prefers-reduced-motion: reduce)").matches
+            )
+              return flip();
+            const toDark = r.dataset.theme !== "dark";
+            // c: cạnh đứng của tam giác, đủ lớn để phủ kín màn hình
+            const k = 0.7;
+            const wipe = (c) => {
+              const w = innerWidth;
+              const h = innerHeight;
+              return toDark
+                ? `polygon(0px 0px, ${c / k}px 0px, 0px ${c}px)`
+                : `polygon(${w}px ${h}px, ${w - c / k}px ${h}px, ${w}px ${h - c}px)`;
+            };
+            busy = true;
+            r.classList.add("thm-vt");
+            const vt = document.startViewTransition(flip);
+            vt.ready
+              .then(() => {
+                r.animate(
+                  { clipPath: [wipe(0), wipe(k * innerWidth + innerHeight)] },
+                  {
+                    duration: 500,
+                    easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+                    fill: "both",
+                    pseudoElement: "::view-transition-new(root)",
+                  },
+                );
+              })
+              .catch(() => {});
+            vt.finished.finally(() => {
+              r.classList.remove("thm-vt");
+              busy = false;
+            });
           };
           show();
           // canh nút vào giữa, ngay dưới nút Đăng xuất
@@ -1559,14 +1639,18 @@
         })();
       </script>
       <div class="hero-in">
-        <div class="crumb">PTIT HCM / HỌC KỲ 2 · 2026-2027</div>
+        <div class="crumb">PTIT HCM / HỌC KỲ ĐẦU · 2026-2027</div>
         <h1>Chọn thời khóa biểu</h1>
         <button type="button" class="rb" id="meta"></button>
       </div>
     </section>
     <div class="bar">
       <button class="rb" id="tg" title="Ẩn/hiện khung Nhóm học phần">
-        Ẩn nhóm học phần
+        <i style="display: inline-block; transform: scaleX(-1)">➜</i> Ẩn nhóm
+        học phần
+      </button>
+      <button class="rb" id="rvo" title="Tìm giảng viên để xem hoặc viết đánh giá">
+        Đánh giá giảng viên
       </button>
       <button class="rb" id="wvo" title="Xem lịch theo tuần, toàn màn hình">
         Xem thời khóa biểu theo tuần ➜
@@ -9396,9 +9480,12 @@
           };
           G.set(k, g);
         }
-        if (r.giangVien && !g.gv.includes(r.giangVien)) g.gv.push(r.giangVien);
+        for (const t of (r.giangVien || "").split(/\s*[\/|;,]\s*/))
+          if (t && !g.gv.includes(t)) g.gv.push(t);
       }
       const ALL = [...G.values()];
+      const gvBare = (n) => n.replace(/\s*\((LT|TH)\)\s*$/i, "");
+      const teaches = (g, name) => g.gv.some((x) => gvBare(x) === name);
       const byId = new Map(ALL.map((g) => [g.id, g]));
       const norm = (s) =>
         s
@@ -9513,7 +9600,7 @@
       function card(g) {
         const c = conflictOf(g),
           on = chosen.get(g.ma) === g.id;
-        return `<div class="g ${on ? "on" : ""} ${c && !on ? "cf" : ""}" data-id="${g.id}"><b>Nhóm ${g.nhom}</b> · ${g.gv.length ? g.gv.join("; ") : "<i>Chưa phân công GV</i>"}<small>${g.lop.join(", ")} · Phòng ${g.phong || "?"}</small><small>${g.raw.replace(/\[|\]/g, "")}</small>${c && !on ? `<span class="warn">Trùng tiết với ${c.ten} · không thể chọn</span>` : ""}</div>`;
+        return `<div class="g ${on ? "on" : ""} ${c && !on ? "cf" : ""}" data-id="${g.id}"><b>Nhóm ${g.nhom}</b> · ${g.gv.length ? g.gv.join("; ") : "<i>Chưa phân công GV</i>"}<small>${g.lop.join(", ")} · Phòng ${g.phong || "?"}</small><small>${g.raw.replace(/\[|\]/g, "")}</small>${c && !on ? `<span class="warn">Trùng tiết với ${c.ten} · không thể chọn</span>` : ""}${g.gv.length ? `<a class="rvl" role="button" tabindex="0" data-gv="${esc(g.gv.join("|")).replace(/"/g, "&quot;")}">Xem đánh giá giảng viên</a>` : ""}</div>`;
       }
       function block(arr) {
         const m = new Map();
@@ -9530,6 +9617,23 @@
           .join("");
       }
       const nsub = (a) => new Set(a.map((g) => g.ma)).size;
+      // Ô lọc dạng "Tên giảng viên - Tên môn MÃ" (chọn từ menu)
+      function gvPick(value) {
+        const v = norm(value.trim());
+        for (const g of ALL)
+          for (const x of g.gv) {
+            const name = gvBare(x),
+              head = norm(name) + " - ";
+            if (!v.startsWith(head)) continue;
+            const c = ALL.find(
+              (o) =>
+                teaches(o, name) &&
+                norm(o.ten + " " + o.ma) === v.slice(head.length),
+            );
+            if (c) return { name, ma: c.ma, ten: c.ten };
+          }
+        return null;
+      }
       function renderList() {
         const lopRaw = $("lop").value.trim(),
           lop = norm(lopRaw),
@@ -9543,9 +9647,39 @@
               norm(g.ma + " " + g.ten + " " + g.gv.join(" ")).includes(q) ||
               norm(g.ten + " " + g.ma).includes(q)),
         );
+        const p = gvPick($("q").value);
+        if (p) {
+          // chỉ lịch của đúng giảng viên này: môn đã chọn ở trên, môn khác ở dưới
+          const mine = ALL.filter(
+              (g) => g.lich.length && !hasBadDay(g, bd) && teaches(g, p.name),
+            ),
+            top = mine.filter((g) => g.ma === p.ma),
+            rest = mine.filter((g) => g.ma !== p.ma);
+          $("stat").textContent =
+            `${p.name}: ${top.length} nhóm môn ${p.ten}` +
+            (rest.length ? ` · ${nsub(rest)} môn khác` : "");
+          $("groups").innerHTML =
+            `<div class="sec">${esc(p.ten)} · ${esc(p.name)}</div>` +
+            (top.length
+              ? block(top)
+              : '<p class="mu">Không có nhóm nào phù hợp.</p>') +
+            (rest.length
+              ? `<div class="sec">Môn khác của ${esc(p.name)}</div>` +
+                block(rest)
+              : "");
+          return;
+        }
         if (!lop && !q) {
           $("groups").innerHTML =
-            '<p class="mu">Nhập lớp của bạn để xem danh sách môn mở đăng ký cho lớp đó hoặc có thể tìm kiếm theo tên môn học.</p>';
+            `<div class="mu" style="line-height:1.6">
+              <b>Cách sử dụng:</b>
+              <ol style="margin:6px 0 0;padding-left:20px">
+                <li><b>Tìm môn:</b> nhập lớp của bạn (VD: D26CQVT01-N), hoặc gõ tên môn, mã môn, tên giảng viên.</li>
+                <li><b>Chọn nhóm:</b> bấm vào nhóm muốn học để thêm vào thời khóa biểu. Bấm lại lần nữa để bỏ chọn.</li>
+                <li><b>Xem đánh giá:</b> bấm "Xem đánh giá giảng viên" dưới mỗi nhóm, hoặc bấm nút "Đánh giá giảng viên" ở đầu trang rồi tìm theo tên.</li>
+                <li><b>Viết đánh giá:</b> trong bảng đánh giá, bấm nút cây bút, chọn số sao, viết nhận xét rồi gửi. Đánh giá sẽ hiện sau khi được duyệt.</li>
+              </ol>
+            </div>`;
           $("stat").textContent = "";
           return;
         }
@@ -9604,7 +9738,7 @@
           ? `<div class="tw"><table class="ct"><thead><tr><th>Mã môn</th><th>Tên môn học</th><th>Nhóm - tổ</th><th>Giảng viên</th><th>Lớp</th><th>Phòng học</th><th>Lịch học</th><th></th></tr></thead><tbody>${rows
               .map(
                 (g) =>
-                  `<tr><td><span class="dot" style="--h:${hue(g.ma)}"></span><b>${g.ma}</b></td><td>${g.ten}</td><td>N${g.nhom}</td><td>${g.gv.length ? lines(g.gv.flatMap((x) => String(x).split(/\s*[;,]\s*/))) : "Chưa có GV"}</td><td>${lines(g.lop)}</td><td>${lines((g.phong || "?").split(/[|;]/).map((x) => x.trim()))}</td><td class="lh">${lichLines(
+                  `<tr><td><span class="dot" style="--h:${hue(g.ma)}"></span><b>${g.ma}</b></td><td>${g.ten}</td><td>N${g.nhom}</td><td>${g.gv.length ? lines(g.gv) : "Chưa có GV"}</td><td>${lines(g.lop)}</td><td>${lines((g.phong || "?").split(/[|;]/).map((x) => x.trim()))}</td><td class="lh">${lichLines(
                     g.raw,
                   )
                     .map((x) =>
@@ -9906,7 +10040,9 @@
           void w.offsetWidth;
           w.classList.remove("full");
         }
-        $("tg").textContent = f ? "Hiện nhóm học phần" : "Ẩn nhóm học phần";
+        $("tg").innerHTML = f
+          ? "➜ Hiện nhóm học phần"
+          : '<i style="display: inline-block; transform: scaleX(-1)">➜</i> Ẩn nhóm học phần';
       };
       $("lops").innerHTML = [...new Set(ALL.flatMap((g) => g.lop))]
         .sort()
@@ -9933,7 +10069,9 @@
         const open = (typed) => {
           if (picking) return;
           const k = typed ? norm(inp.value.trim()) : "";
-          const list = items().filter((o) => !k || norm(o.find).includes(k));
+          const list = items(k).filter(
+            (o) => o.hit || !k || norm(o.find).includes(k),
+          );
           box.textContent = "";
           cur = -1;
           list.forEach((o) => {
@@ -9984,8 +10122,34 @@
           find: o.value,
         })),
       );
-      combo("q", () => {
-        const lop = norm($("lop").value.trim()),
+      // menu "môn" của giảng viên: match(tên) cho biết lấy giảng viên nào
+      const gvCourses = (match) => {
+        const m = new Map();
+        ALL.forEach((g) => {
+          if (!g.lich.length) return;
+          g.gv.map(gvBare).forEach((name) => {
+            if (match(name))
+              m.set(name + "§" + g.ma, {
+                value: `${name} - ${g.ten} ${g.ma}`,
+                text: `${g.ten} · ${g.ma} — ${name}`,
+                find: "",
+                hit: true,
+              });
+          });
+        });
+        return [...m.values()].sort((a, b) =>
+          a.value.localeCompare(b.value, "vi"),
+        );
+      };
+      combo("q", (k) => {
+        const p = gvPick($("q").value);
+        if (p) return gvCourses((n) => n === p.name);
+        // gõ tên giảng viên (khớp từ đầu một chữ trong tên)
+        const byGv =
+          k.length >= 2
+            ? gvCourses((n) => (" " + norm(n)).includes(" " + k))
+            : [];
+        const lop = byGv.length ? "" : norm($("lop").value.trim()),
           m = new Map();
         ALL.forEach((g) => {
           if (!g.lich.length) return;
@@ -9996,11 +10160,13 @@
             text: g.ten + " · " + g.ma,
             find: g.ma + " " + g.ten + " | " + g.ten + " " + g.ma,
           };
-          o.find += " " + g.gv.join(" ");
+          if (!byGv.length) o.find += " " + g.gv.join(" ");
           m.set(g.ma, o);
         });
-        return [...m.values()].sort((a, b) =>
-          a.ten.localeCompare(b.ten, "vi", { numeric: true }),
+        return byGv.concat(
+          [...m.values()].sort((a, b) =>
+            a.ten.localeCompare(b.ten, "vi", { numeric: true }),
+          ),
         );
       });
       // ===== Cầu nối lưu/khôi phục trạng thái (không đổi logic chọn môn) =====
@@ -10052,9 +10218,9 @@
         const w = document.querySelector(".wrap");
         w.classList.toggle("full", !!st.wide);
         w.classList.toggle("done", !!st.wide);
-        $("tg").textContent = st.wide
-          ? "Hiện nhóm học phần"
-          : "Ẩn nhóm học phần";
+        $("tg").innerHTML = st.wide
+          ? "➜ Hiện nhóm học phần"
+          : '<i style="display: inline-block; transform: scaleX(-1)">➜</i> Ẩn nhóm học phần';
         all();
       };
       all();
@@ -10251,7 +10417,8 @@
         !!u &&
         u.emailVerified &&
         typeof u.email === "string" &&
-        u.email.toLowerCase().endsWith("@" + DOMAIN);
+        (u.email.toLowerCase().endsWith("@" + DOMAIN) ||
+          u.email.toLowerCase() === "nguyenhongthang20081973@gmail.com");
 
       // Nếu Firebase không tải được (mất mạng / bị chặn) thì báo rõ, không để trắng trang
       const failTimer = setTimeout(() => {
@@ -10270,7 +10437,7 @@
       }
 
       const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ hd: DOMAIN, prompt: "select_account" });
+      provider.setCustomParameters({ prompt: "select_account" });
 
       // Trình duyệt nhúng trong app (Messenger, Zalo...): trang đã tự mở Chrome/Safari ở script đầu trang
       const inApp = !!window.__inApp;
@@ -10412,6 +10579,1186 @@
           return;
         }
         await enter(user);
+      });
+    </script>
+    <style>
+      .rvl {
+        display: inline-block;
+        margin-top: 6px;
+        color: var(--ac);
+        text-decoration: underline;
+        cursor: pointer;
+        font-size: 13px;
+        transition: color 0.15s;
+      }
+      .rvl:hover,
+      .rvl:focus-visible {
+        color: #f57c00;
+      }
+      /* thẻ trùng tiết: chỉ làm mờ chữ và viền, riêng link giữ rõ */
+      .g.cf {
+        opacity: 1;
+        color: color-mix(in srgb, var(--tx) 60%, transparent);
+        border-color: color-mix(in srgb, var(--bad) 60%, transparent);
+      }
+      .g.cf small {
+        color: color-mix(in srgb, var(--mu) 65%, transparent);
+      }
+      .g.cf .warn {
+        opacity: 0.6;
+      }
+      /* Popup đánh giá giảng viên */
+      #rv {
+        --off: #d5dce8;
+        --star: #f7ee1e;
+        --red: #cf1a1e;
+        width: min(980px, 94vw);
+        height: min(610px, 90vh);
+        max-width: none;
+        max-height: none;
+        border: 0;
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--tx);
+        padding: 0;
+        overflow: hidden;
+      }
+      html[data-theme="dark"] #rv {
+        --off: #54434a;
+      }
+      #rv[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      #rv::backdrop {
+        background: #0008;
+      }
+      #rv [hidden] {
+        display: none !important;
+      }
+      #rv button,
+      #rv select,
+      #rv textarea {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        margin: 0;
+      }
+      #rv textarea {
+        cursor: text;
+      }
+      #rv svg {
+        display: block;
+      }
+      #rv .hd {
+        /* phủ chồng 1px lên phần dưới để mép đỏ luôn thẳng, không bị khung tìm che lệch */
+        position: relative;
+        z-index: 2;
+        margin-bottom: -1px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 54px;
+        padding: 0 20px;
+        border: 0;
+        background: linear-gradient(90deg, #8f0a0c, #dc3535);
+      }
+      #rv .hd h2 {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #fff;
+      }
+      #rv .x {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        transition: transform 0.2s ease-out;
+      }
+      @media (hover: hover) {
+        #rv .x:hover {
+          transform: scale(1.18);
+        }
+      }
+      #rv .x svg,
+      #rv .fab .cross {
+        stroke-width: 3.8;
+      }
+      #rv .hd .x {
+        background: #fff;
+        color: var(--red);
+      }
+      #rv .bd {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0 22px 100px;
+        scrollbar-width: thin;
+      }
+      #rv:has(.form:not([hidden])) .bd {
+        padding-bottom: 8px;
+      }
+      #rv .bd:focus {
+        outline: none;
+      }
+      #rv .star {
+        width: 1em;
+        height: 1em;
+        fill: currentColor;
+      }
+      /* Tên | điểm trung bình | biểu đồ: ba cột, căn giữa theo chiều dọc */
+      #rv .sum {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto 300px;
+        align-items: center;
+        gap: 32px;
+        padding: 20px 6px;
+        border-bottom: 2px solid #999;
+      }
+      #rv .gv h3 {
+        margin: 0;
+        font-size: 29px;
+        font-weight: 700;
+        line-height: 1.6;
+        text-transform: uppercase;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* Tên quá dài: nằm riêng một hàng phía trên điểm và biểu đồ */
+      #rv .sum.wide {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 12px 32px;
+      }
+      #rv .sum.wide .gv {
+        grid-column: 1/-1;
+      }
+      #rv .bd > .gv {
+        padding: 16px 6px;
+      }
+      #rv .gv select {
+        width: auto;
+        max-width: 100%;
+        margin-top: 8px;
+        padding: 4px 8px;
+        font-size: 13px;
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        background: var(--card);
+      }
+      #rv .score {
+        text-align: center;
+      }
+      #rv .score b {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-size: 56px;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--navy, #14305e);
+      }
+      #rv .score .star {
+        font-size: 37px;
+        color: var(--star);
+      }
+      #rv .score small {
+        display: block;
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--mu, #6b7280);
+      }
+      #rv .score small:only-child {
+        margin: 0;
+        font-size: 16px;
+      }
+      #rv .bar {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 10px;
+        height: 22px;
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        color: var(--mu, #6b7280);
+      }
+      #rv .bar > span {
+        flex: none;
+        display: grid;
+        grid-template-columns: 1ch 11px;
+        column-gap: 5px;
+        align-items: center;
+        justify-items: center;
+      }
+      #rv .bar .star {
+        font-size: 11px;
+      }
+      #rv .bar em {
+        flex: none;
+        min-width: 3ch;
+        font-style: normal;
+      }
+      #rv .trk {
+        flex: 1;
+        height: 7px;
+        border-radius: 7px;
+        background: var(--ln);
+        overflow: hidden;
+      }
+      #rv .trk i {
+        display: block;
+        height: 100%;
+        border-radius: 7px;
+        background: #c4232b;
+      }
+      #rv .it {
+        padding: 18px 4px 16px;
+        border-bottom: 1px solid var(--ln);
+        overflow-wrap: anywhere;
+      }
+      #rv .it p {
+        margin: 6px 0 0;
+        font-size: 15.5px;
+        line-height: 1.4;
+        text-align: justify;
+        white-space: pre-wrap;
+      }
+      #rv .top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 4px 8px;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--navy, #14305e);
+      }
+      #rv .st {
+        display: flex;
+        gap: 3px;
+        font-size: 18px;
+        color: var(--off);
+      }
+      #rv .st .on {
+        color: var(--star);
+      }
+      #rv .fab {
+        z-index: 2;
+        position: absolute;
+        right: 24px;
+        bottom: 24px;
+        display: grid;
+        place-items: center;
+        width: 66px;
+        height: 66px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: var(--red);
+        color: #fff;
+        box-shadow: 0 4px 12px #0003;
+        transition: transform 0.2s ease-out;
+      }
+      @media (hover: hover) {
+        #rv .fab:hover {
+          transform: scale(1.18);
+        }
+      }
+      #rv .fab svg {
+        grid-area: 1/1;
+        width: 31px;
+        height: 31px;
+      }
+      #rv .fab .cross {
+        opacity: 0;
+      }
+      /* Khung viết đánh giá */
+      #rv .form {
+        flex: none;
+        padding: 10px 26px 20px;
+        background: var(--card);
+      }
+      #rv .row {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 8px;
+      }
+      #rv .picks {
+        flex: none;
+        display: flex;
+      }
+      #rv .pick {
+        padding: 4px 10px;
+        border: 0;
+        background: none;
+        font-size: 26px;
+        line-height: 1;
+        color: var(--off);
+      }
+      #rv .pick.on {
+        color: var(--star);
+      }
+      #rv .hint {
+        flex: none;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--mu, #6b7280);
+      }
+      #rv .form .x {
+        margin-left: auto;
+        width: 32px;
+        height: 32px;
+        background: var(--red);
+        color: #fff;
+      }
+      #rv .field {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        padding: 8px 16px 12px 16px;
+        border: 2px solid #d9363e;
+        border-radius: 6px;
+        background: var(--card);
+      }
+      #rv .form textarea {
+        flex: 1;
+        min-width: 0;
+        display: block;
+        height: 46px;
+        max-height: min(168px, 26vh);
+        padding: 2px 0;
+        border: 0;
+        background: none;
+        font-size: 15.5px;
+        line-height: 1.45;
+        resize: none;
+        overflow-y: auto;
+        outline: none;
+        scrollbar-width: thin;
+      }
+      #rv .field:focus-within {
+        box-shadow: 0 0 0 3px #d9363e33;
+      }
+      #rv .send {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: 3px;
+        background: #d9363e;
+        color: #fff;
+      }
+      #rv .send:disabled {
+        opacity: 0.6;
+      }
+      #rv .note {
+        flex: 0 1 auto;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 1.3;
+      }
+      #rv .note:empty {
+        display: none;
+      }
+      #rv :is(.x, .fab, .pick, .send):focus-visible {
+        outline: 2px solid var(--navy, #14305e);
+        outline-offset: 2px;
+      }
+      /* Tìm giảng viên để đánh giá */
+      #rv .find {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 16px 0 10px;
+        background: var(--card);
+      }
+      #rv .find input {
+        width: 100%;
+        margin: 0;
+        padding: 10px 14px;
+        font: inherit;
+        font-size: 16px;
+        color: inherit;
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        background: var(--card);
+      }
+      #rv .names {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 8px;
+      }
+      #rv .names button {
+        padding: 10px 12px;
+        text-align: left;
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        background: var(--card);
+        transition:
+          transform 0.18s ease,
+          background-color 0.18s ease,
+          border-color 0.18s ease,
+          color 0.18s ease;
+      }
+      /* Rê chuột vào ô tên: phình lên và đổi đỏ như các nút .rb */
+      #rv .names button:focus-visible {
+        border-color: var(--hd);
+        background: var(--hd);
+        color: #fff;
+        outline: none;
+        transform: scale(1.03);
+      }
+      @media (hover: hover) {
+        #rv .names button:hover {
+          border-color: var(--hd);
+          background: var(--hd);
+          color: #fff;
+          transform: scale(1.03);
+        }
+      }
+      #rv .names button:active {
+        transform: scale(0.98);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #rv .names button,
+        #rv .names button:is(:hover, :focus-visible, :active) {
+          transition: none;
+          transform: none;
+        }
+      }
+      /* Màn hình duyệt review */
+      #rv .tabs {
+        display: flex;
+        gap: 8px;
+        padding-top: 16px;
+      }
+      #rv .tabs button,
+      #rv .act button {
+        padding: 6px 14px;
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        background: var(--card);
+      }
+      #rv .tabs button.on,
+      #rv .act button.del {
+        border-color: var(--red);
+        background: var(--red);
+        color: #fff;
+      }
+      #rv .act {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      #rv .who {
+        margin-bottom: 8px;
+        font-size: 13px;
+        color: var(--mu, #6b7280);
+      }
+      @media (max-width: 640px) {
+        #rv {
+          height: min(620px, 90vh);
+        }
+        #rv .hd {
+          padding: 0 12px;
+        }
+        #rv .hd h2 {
+          font-size: 18px;
+        }
+        #rv .bd {
+          padding: 0 12px 84px;
+        }
+        #rv .sum {
+          grid-template-columns: auto minmax(0, 1fr);
+          gap: 10px 20px;
+          padding: 12px 2px;
+        }
+        #rv .gv {
+          grid-column: 1/-1;
+        }
+        #rv .gv h3 {
+          font-size: 20px;
+        }
+        #rv .score b {
+          font-size: 38px;
+          gap: 6px;
+        }
+        #rv .score .star {
+          font-size: 26px;
+        }
+        #rv .fab {
+          right: 16px;
+          bottom: 16px;
+          width: 52px;
+          height: 52px;
+        }
+        #rv .fab .cross {
+          width: 24px;
+          height: 24px;
+        }
+        #rv .form {
+          padding: 8px 12px 12px;
+        }
+        #rv .row {
+          flex-wrap: wrap;
+          gap: 6px 8px;
+        }
+        #rv .pick {
+          padding: 4px 5px;
+        }
+        #rv .note {
+          order: 1;
+          flex: 1 1 100%;
+        }
+        #rv .field {
+          padding: 8px 10px 10px 12px;
+        }
+        #rv .form textarea {
+          font-size: 16px;
+        }
+        #rv .it p {
+          font-size: 14.5px;
+        }
+        #rv .top {
+          font-size: 15px;
+        }
+      }
+    </style>
+    <dialog id="rv"></dialog>
+    <script type="module">
+      import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+      import {
+        getAuth,
+        onAuthStateChanged,
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+      import {
+        getFirestore,
+        collection,
+        doc,
+        getDoc,
+        getDocs,
+        query,
+        where,
+        writeBatch,
+        updateDoc,
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+      const ADMIN = "nguyenhongthang20081973@gmail.com";
+      const auth = getAuth(getApp()),
+        db = getFirestore(getApp()),
+        dlg = document.getElementById("rv");
+      const el = (tag, text, cls) => {
+        const e = document.createElement(tag);
+        if (text) e.textContent = text;
+        if (cls) e.className = cls;
+        return e;
+      };
+      const btn = (text, fn) => {
+        const b = el("button", text);
+        b.type = "button";
+        b.onclick = fn;
+        return b;
+      };
+      const svg = (d, size) =>
+        `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+      const CROSS = "M5 5l14 14M19 5L5 19";
+      const BACK = "M9 4L4 9l5 5M4 9h10.500a5.500 5.500 0 0 1 0 11H10";
+      const STAR =
+        '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6l3.1 7 7.6.8-5.7 5.100 1.600 7.500L12 18.200 5.400 22l1.600-7.500L1.300 9.400l7.600-.8z"/></svg>';
+      // Popup phóng ra khi mở, thu nhỏ vào khi tắt
+      const zoom = (opening) => {
+        const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const opt = {
+          duration: still ? 0 : opening ? 300 : 220,
+          easing: opening
+            ? "cubic-bezier(.2,.9,.3,1.1)"
+            : "cubic-bezier(.4,0,1,1)",
+          fill: "both",
+        };
+        const frames = [
+          { transform: "scale(.3)", opacity: 0 },
+          { transform: "scale(1)", opacity: 1 },
+        ];
+        const fade = [{ opacity: 0 }, { opacity: 1 }];
+        if (!opening) {
+          frames.reverse();
+          fade.reverse();
+        }
+        const moves = [dlg.animate(frames, opt)];
+        try {
+          moves.push(
+            dlg.animate(fade, {
+              ...opt,
+              easing: "ease",
+              pseudoElement: "::backdrop",
+            }),
+          );
+        } catch (e) {}
+        return moves;
+      };
+      let closing = false;
+      const shut = async () => {
+        if (closing || !dlg.open) return;
+        closing = true;
+        const moves = zoom(false);
+        await moves[0].finished.catch(() => {});
+        dlg.close();
+        moves.forEach((m) => m.cancel());
+        closing = false;
+      };
+      dlg.addEventListener("cancel", (e) => {
+        e.preventDefault();
+        shut();
+      });
+
+      // back: việc cần làm khi bấm nút quay lại; không có thì nút là dấu X để tắt
+      const open = (title, back) => {
+        const head = el("div", "", "hd"),
+          x = btn("", back || shut),
+          box = el("div", "", "bd");
+        box.tabIndex = -1;
+        box.autofocus = true;
+        x.className = "x";
+        x.innerHTML = back ? svg(BACK, 19) : svg(CROSS, 16);
+        x.setAttribute("aria-label", back ? "Quay lại" : "Đóng");
+        head.append(el("h2", title), x);
+        dlg.replaceChildren(head, box);
+        if (!dlg.open) {
+          dlg.showModal();
+          const moves = zoom(true);
+          moves[0].finished.then(
+            () => moves.forEach((m) => m.cancel()),
+            () => {},
+          );
+        }
+        return box;
+      };
+      const fetchBy = async (...w) =>
+        (await getDocs(query(collection(db, "reviews"), ...w))).docs.sort(
+          (a, b) => b.data().at - a.data().at,
+        );
+      const item = (r) => {
+        const row = el("div", "", "it"),
+          top = el("div", "", "top"),
+          st = el("span", "", "st");
+        st.innerHTML = STAR.repeat(5);
+        [...st.children].forEach((x, i) => x.classList.toggle("on", i < r.sao));
+        st.setAttribute("role", "img");
+        st.setAttribute("aria-label", r.sao + " trên 5 sao");
+        top.append(st);
+        row.append(top, el("p", r.text));
+        return row;
+      };
+      // Đánh giá tính theo tên người, bỏ đuôi (LT)/(TH)
+      const bare = (n) => n.replace(/\s*\((LT|TH)\)\s*$/i, "");
+      const summary = (data, who) => {
+        const wrap = el("div", "", "sum"),
+          score = el("div", "", "score"),
+          big = el("b"),
+          bars = el("div", "", "bars");
+        const avg = data.reduce((t, r) => t + r.sao, 0) / data.length;
+        if (data.length) {
+          big.innerHTML = STAR;
+          big.append(avg.toFixed(1));
+          score.append(big);
+        }
+        score.append(el("small", data.length + " đánh giá"));
+        [5, 4, 3, 2, 1].forEach((n) => {
+          const count = data.filter((r) => r.sao === n).length;
+          const bar = el("div", "", "bar"),
+            trk = el("div", "", "trk"),
+            fill = el("i");
+          fill.style.width =
+            (data.length ? (count / data.length) * 100 : 0) + "%";
+          trk.append(fill);
+          const label = el("span", String(n));
+          label.insertAdjacentHTML("beforeend", STAR);
+          bar.append(label, trk, el("em", String(count)));
+          bars.append(bar);
+        });
+        wrap.append(who, score, bars);
+        return wrap;
+      };
+
+      function writer(gv) {
+        let rating = 0,
+          noteTimer,
+          noteFade;
+        const say = (msg) => {
+          clearTimeout(noteTimer);
+          noteFade?.cancel();
+          note.textContent = msg;
+          noteTimer = setTimeout(() => {
+            noteFade = note.animate([{ opacity: 1 }, { opacity: 0 }], {
+              duration: 800,
+              fill: "forwards",
+            });
+            noteFade.onfinish = () => {
+              note.textContent = "";
+              noteFade.cancel();
+            };
+          }, 3000);
+        };
+        const form = el("div", "", "form"),
+          top = el("div", "", "row"),
+          field = el("div", "", "field");
+        const text = el("textarea"),
+          note = el("span", "", "note"),
+          hint = el("span", "Chọn số sao", "hint");
+        // Bấm bút: nút bay lên, thu nhỏ thành nút X rồi khung đổ ra từ vòng tròn đó; bấm X thì làm ngược lại
+        let busy = false;
+        const toggle = async (opening) => {
+          if (busy) return;
+          busy = true;
+          const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const ease = "cubic-bezier(.4,0,.2,1)";
+          const moves = [];
+          const run = (node, frames, duration, delay = 0) => {
+            const a = node.animate(frames, {
+              duration: still ? 0 : duration,
+              delay: still ? 0 : delay,
+              easing: ease,
+              fill: "both",
+            });
+            moves.push(a);
+            return a.finished.catch(() => {});
+          };
+          const from = getComputedStyle(fab).transform;
+          fab.hidden = false;
+          form.hidden = false;
+          close.style.visibility = "hidden";
+          form.style.visibility = opening ? "hidden" : "";
+          grow();
+          // vị trí nút X trong khung, tính theo popup
+          const r = close.offsetWidth / 2,
+            cx = close.offsetLeft + r,
+            cy = close.offsetTop + r;
+          const atX = `translate(${cx - fab.offsetLeft - fab.offsetWidth / 2}px, ${cy - fab.offsetTop - fab.offsetHeight / 2}px) scale(${(2 * r) / fab.offsetWidth})`;
+          const home = "translate(0px, 0px) scale(1)";
+          const x = cx - form.offsetLeft,
+            y = cy - form.offsetTop;
+          const full = Math.hypot(
+            Math.max(x, form.offsetWidth - x),
+            Math.max(y, form.offsetHeight - y),
+          );
+          const small = `circle(${r}px at ${x}px ${y}px)`,
+            big = `circle(${full}px at ${x}px ${y}px)`;
+          const [pen, cross] = fab.children;
+          const icons = (a, b, delay) => [
+            run(
+              pen,
+              [
+                { opacity: a, transform: `rotate(${a ? 0 : 90}deg)` },
+                { opacity: b, transform: `rotate(${b ? 0 : 90}deg)` },
+              ],
+              380,
+              delay,
+            ),
+            run(
+              cross,
+              [
+                { opacity: 1 - a, transform: `rotate(${a ? -90 : 0}deg)` },
+                { opacity: 1 - b, transform: `rotate(${b ? -90 : 0}deg)` },
+              ],
+              380,
+              delay,
+            ),
+          ];
+          if (opening) {
+            await Promise.all([
+              run(
+                fab,
+                [
+                  { transform: from === "none" ? home : from },
+                  { transform: atX },
+                ],
+                380,
+              ),
+              ...icons(1, 0),
+            ]);
+            form.style.visibility = "";
+            await run(form, [{ clipPath: small }, { clipPath: big }], 450);
+          } else {
+            // giữ nút bay ở đúng chỗ nút X trong lúc khung thu vào
+            run(fab, [{ transform: atX }, { transform: atX }], 0);
+            icons(0, 0);
+            await run(form, [{ clipPath: big }, { clipPath: small }], 450);
+            form.style.visibility = "hidden";
+            await Promise.all([
+              run(fab, [{ transform: atX }, { transform: home }], 380),
+              ...icons(0, 1),
+            ]);
+          }
+          fab.hidden = opening;
+          form.hidden = !opening;
+          form.style.visibility = close.style.visibility = "";
+          moves.forEach((a) => a.cancel());
+          busy = false;
+          (opening ? text : fab).focus();
+        };
+        // Ô nhập cao dần theo nội dung, tới max-height (CSS) thì cuộn bên trong
+        const grow = () => {
+          text.style.height = "";
+          if (text.scrollHeight > text.clientHeight)
+            text.style.height = text.scrollHeight + "px";
+        };
+        const fab = btn("", () => toggle(true));
+        fab.className = "fab";
+        fab.setAttribute("aria-label", "Viết đánh giá");
+        fab.innerHTML =
+          svg(
+            "M17 3.500a2.500 2.500 0 0 1 3.500 3.500L8.500 19 3.500 20.500 5 15.500zM14.500 6l3.500 3.500",
+            27,
+          ) + svg(CROSS, 27);
+        fab.lastChild.classList.add("cross");
+        form.hidden = true;
+        const picks = [1, 2, 3, 4, 5].map((n) => {
+          const b = btn("", () => paint(n));
+          b.className = "pick";
+          b.innerHTML = STAR;
+          b.setAttribute("aria-label", n + " sao");
+          b.onmouseenter = () => light(n);
+          return b;
+        });
+        // Lướt tới sao nào thì sáng từ sao 1 đến sao đó; rời chuột thì về số sao đã chọn
+        const light = (n) => {
+          picks.forEach((b, i) => b.classList.toggle("on", i < n));
+          hint.textContent = n ? n + "/5 sao" : "Chọn số sao";
+        };
+        const paint = (n) => {
+          rating = n;
+          picks.forEach((b, i) => b.setAttribute("aria-pressed", i + 1 === n));
+          light(n);
+        };
+        const pickBox = el("div", "", "picks");
+        pickBox.append(...picks);
+        pickBox.onmouseleave = () => light(rating);
+        text.oninput = grow;
+        text.setAttribute("aria-label", "Nội dung đánh giá");
+        text.maxLength = 1000;
+        text.placeholder = 
+          "Bạn học môn gì với thầy/cô? Cảm nhận thế nào?";
+        const close = btn("", () => toggle(false));
+        close.className = "x";
+        close.innerHTML = svg(CROSS, 15);
+        close.setAttribute("aria-label", "Đóng khung viết");
+        const send = btn("", async () => {
+          if (!rating) return say("Bạn chưa chọn số sao.");
+          if (!text.value.trim()) return say("Bạn chưa viết nhận xét.");
+          send.disabled = true;
+          try {
+            const r = doc(collection(db, "reviews")),
+              w = writeBatch(db);
+            w.set(r, {
+              gv,
+              mon: "Chung", // không phân biệt môn; giữ trường này để hợp với dữ liệu cũ
+              sao: rating,
+              text: text.value.trim(),
+              status: "pending",
+              at: Date.now(),
+            });
+            w.set(doc(db, "reviewAuthors", r.id), {
+              uid: auth.currentUser.uid,
+              email: auth.currentUser.email,
+            });
+            await w.commit();
+            text.value = "";
+            grow();
+            paint(0);
+            say("Đã gửi. Đánh giá sẽ hiện sau khi được duyệt.");
+          } catch (e) {
+            say("Chưa gửi được. Hãy thử lại.");
+          }
+          send.disabled = false;
+        });
+        send.className = "send";
+        send.setAttribute("aria-label", "Gửi đánh giá");
+        send.innerHTML = svg("M12 20V4M5 11l7-7 7 7", 21);
+        text.onkeydown = (e) => {
+          if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+          e.preventDefault();
+          if (!send.disabled) send.click();
+        };
+        note.setAttribute("role", "status");
+        top.append(pickBox, hint, note, close);
+        field.append(text, send);
+        form.append(top, field);
+        dlg.append(fab, form);
+      }
+
+      // Tên luôn nằm trên 1 dòng: tên dài thì tự thu nhỏ chữ cho vừa chỗ
+      const oneLine = (h) => {
+        let last = 0;
+        new ResizeObserver(() => {
+          if (!h.clientWidth || h.clientWidth === last) return;
+          last = h.clientWidth;
+          h.style.fontSize = "";
+          const size = parseFloat(getComputedStyle(h).fontSize);
+          const sum = h.closest(".sum");
+          if (
+            sum &&
+            !sum.classList.contains("wide") &&
+            (size * last) / h.scrollWidth < 18
+          )
+            sum.classList.add("wide");
+          if (h.scrollWidth > last)
+            h.style.fontSize =
+              Math.max(
+                10,
+                Math.floor(((size * last) / h.scrollWidth) * 10) / 10 - 0.2,
+              ) + "px";
+        }).observe(h);
+      };
+
+      // Mở từ danh sách thì back đưa về danh sách; mở từ nhóm học phần thì về trang chính
+      async function show(names, back = shut) {
+        const gv = names[0],
+          box = open("Đánh giá giảng viên", back),
+          who = el("div", "", "gv");
+        const name = el("h3", gv);
+        name.title = gv;
+        who.append(name);
+        oneLine(name);
+        if (names.length > 1) {
+          const sel = el("select");
+          names.forEach((n) => sel.add(new Option(n, n)));
+          sel.onchange = () =>
+            show([sel.value, ...names.filter((n) => n !== sel.value)], back);
+          sel.setAttribute("aria-label", "Chọn giảng viên");
+          who.append(sel);
+        }
+        const list = el("div", "Đang tải…");
+        box.append(who, list);
+        writer(gv);
+        try {
+          const d = (
+            await fetchBy(
+              where("gv", "==", gv),
+              where("status", "==", "approved"),
+            )
+          ).map((x) => x.data());
+          list.replaceChildren(
+            summary(d, who),
+            ...(d.length ? d.map(item) : [el("p", "Chưa có đánh giá nào.")]),
+          );
+        } catch (e) {
+          list.textContent = "Không tải được đánh giá.";
+        }
+      }
+
+      // Thầy cô kỳ trước có dạy nhưng kỳ này không có lớp.
+      // Sang kỳ mới: thêm tên vào đây (trùng với danh sách kỳ này cũng không sao).
+      const OLD_GV = [
+        "Huỳnh Thị Tuyết Trinh",
+        "Huỳnh Văn Ngon",
+        "Hồ Thái Lyen",
+        "Nguyễn Anh Hào",
+        "Nguyễn Hoàng Tuấn",
+        "Nguyễn Mạnh Sơn",
+        "Nguyễn Thành Luân",
+        "Nguyễn Thị Kiều Ân",
+        "Nguyễn Thị Thùy An",
+        "Nguyễn Thị Triều Tiên",
+        "Nguyễn Văn Hữu Hoàng",
+        "Nông Vương Phi",
+        "Phan Hoàng Nam",
+        "Trương Bá Thái",
+        "Trương Nguyễn Trùng Dương",
+        "Trương Đình Huy",
+        "Trần Thanh Trà",
+        "Trần Văn Sướng",
+        "Đào Thị Thúy Quỳnh",
+        "Đặng Quan Trí",
+      ];
+      const plain = (t) =>
+        t
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/gi, "d")
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+          .trim();
+      const teachers = () => {
+        const m = new Map();
+        for (const n of [
+          ...RAW.flatMap((r) => (r.giangVien || "").split(/\s*[\/|;,]\s*/)),
+          ...OLD_GV,
+        ].map(bare)) {
+          const k = n.normalize("NFC");
+          if (n && !/^thỉnh giảng/i.test(k) && !m.has(k)) m.set(k, n);
+        }
+        // xếp theo tên gọi (chữ cuối) như danh sách lớp
+        const last = (n) => n.trim().split(/\s+/).pop();
+        return [...m.values()].sort(
+          (a, b) =>
+            last(a).localeCompare(last(b), "vi") || a.localeCompare(b, "vi"),
+        );
+      };
+      // was: từ khóa và vị trí cuộn cần khôi phục khi quay lại danh sách
+      function finder(was) {
+        const box = open("Đánh giá giảng viên"),
+          top = el("div", "", "find"),
+          inp = el("input"),
+          list = el("div", "", "names"),
+          none = el("p", "Không tìm thấy giảng viên nào."),
+          all = teachers().map((n) => {
+            const b = btn(n, () => {
+              const now = { key: inp.value, y: box.scrollTop };
+              show([n], () => finder(now));
+            });
+            b.dataset.k = plain(n);
+            return b;
+          });
+        inp.type = "text";
+        inp.placeholder = "Nhập tên thầy/cô...";
+        inp.autocomplete = "off";
+        inp.setAttribute("aria-label", "Tìm giảng viên");
+        inp.oninput = () => {
+          const k = plain(inp.value);
+          all.forEach((b) => (b.hidden = !b.dataset.k.includes(k)));
+          none.hidden = all.some((b) => !b.hidden);
+          box.scrollTop = 0;
+        };
+        none.hidden = true;
+        list.append(...all);
+        top.append(inp);
+        box.append(top, list, none);
+        if (was) {
+          inp.value = was.key;
+          inp.oninput();
+          box.scrollTop = was.y;
+        }
+        // quay lại trên điện thoại thì không tự bật bàn phím
+        if (!was || matchMedia("(hover: hover)").matches)
+          inp.focus({ preventScroll: true });
+      }
+      document.getElementById("rvo").onclick = () => finder();
+
+      // Xóa hẳn; nếu Firestore Rules không cho xóa thì gỡ bài (chuyển sang "rejected")
+      async function remove(x) {
+        try {
+          const w = writeBatch(db);
+          w.delete(x.ref);
+          w.delete(doc(db, "reviewAuthors", x.id));
+          await w.commit();
+        } catch (e) {
+          if (e.code !== "permission-denied") throw e;
+          await updateDoc(x.ref, { status: "rejected" });
+        }
+      }
+
+      async function moderate(tab) {
+        const status = tab === "approved" ? "approved" : "pending";
+        const box = open("Duyệt đánh giá"),
+          tabs = el("div", "", "tabs");
+        [
+          ["pending", "Chờ duyệt"],
+          ["approved", "Đã đăng"],
+        ].forEach(([key, label]) => {
+          const b = btn(label, () => moderate(key));
+          if (key === status) b.className = "on";
+          tabs.append(b);
+        });
+        box.append(tabs);
+        try {
+          const d = await fetchBy(where("status", "==", status));
+          if (!d.length)
+            return box.append(
+              el(
+                "p",
+                status === "pending"
+                  ? "Không có bài chờ duyệt."
+                  : "Chưa có bài nào được đăng.",
+              ),
+            );
+          for (const x of d) {
+            const r = x.data(),
+              a = await getDoc(doc(db, "reviewAuthors", x.id)),
+              row = item(r),
+              act = el("div", "", "act");
+            const who = el("div", "  " + (a.data()?.email || ""), "who");
+            who.prepend(el("b", r.gv));
+            row.prepend(who);
+            const run = (job, fail) => async () => {
+              act
+                .querySelectorAll("button")
+                .forEach((b) => (b.disabled = true));
+              try {
+                await job();
+                row.remove();
+              } catch (e) {
+                alert(fail);
+                act
+                  .querySelectorAll("button")
+                  .forEach((b) => (b.disabled = false));
+              }
+            };
+            const set = (next) =>
+              run(() => updateDoc(x.ref, { status: next }), "Chưa lưu được.");
+            if (status === "pending")
+              act.append(
+                btn("Duyệt", set("approved")),
+                btn("Từ chối", set("rejected")),
+              );
+            else {
+              const erase = run(() => remove(x), "Chưa xóa được.");
+              const del = btn("Xóa", () => {
+                if (confirm("Xóa đánh giá này? Không thể hoàn tác.")) erase();
+              });
+              del.className = "del";
+              act.append(del);
+            }
+            row.append(act);
+            box.append(row);
+          }
+        } catch (e) {
+          box.append(el("p", "Không tải được. Kiểm tra lại Firestore Rules."));
+        }
+      }
+
+      const hit = (e) => {
+        const a = e.target.closest?.(".rvl");
+        if (!a || (e.type === "keydown" && e.key !== "Enter")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        show(
+          [
+            ...new Set(
+              a.dataset.gv
+                .split(/\s*[\/|;,]\s*/)
+                .map(bare)
+                .filter(Boolean),
+            ),
+          ],
+        );
+      };
+      document.addEventListener("click", hit, true);
+      document.addEventListener("keydown", hit, true);
+
+      let adminBtn;
+      onAuthStateChanged(auth, (u) => {
+        adminBtn?.remove();
+        if (u?.emailVerified && u.email.toLowerCase() === ADMIN) {
+          adminBtn = btn("Duyệt đánh giá", () => moderate());
+          document.getElementById("acct").append(adminBtn);
+        }
       });
     </script>
   </body>
